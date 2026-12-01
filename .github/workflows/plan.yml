@@ -45,13 +45,6 @@ permissions:
   # and then thrown away unread.
   pull-requests: write
 
-concurrency:
-  # One plan per pull request, whichever trigger started it. A second plan
-  # cancels the first, because the answer from the older one is already out of
-  # date.
-  group: plan-${{ github.event.issue.number || github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   authorise:
     name: Check who asked
@@ -144,6 +137,17 @@ jobs:
     needs: authorise
     if: needs.authorise.outputs.allowed == 'true'
     runs-on: ubuntu-latest
+    # One plan per pull request, whichever trigger started it. A second plan
+    # cancels the first, because the answer from the older one is already out
+    # of date.
+    #
+    # On the job, not the workflow. Every comment on a pull request starts this
+    # workflow, and a workflow-level group would let "LGTM" cancel a plan in
+    # flight and then skip both jobs, so nothing would be posted. A job's group
+    # is only entered by a job that actually runs.
+    concurrency:
+      group: plan-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
