@@ -4,7 +4,7 @@ name: nanoterm
 description: null
 homepage: null
 visibility: public
-archived: false
+archived: true
 vulnerability_alerts: true
 default_branch: main
 
@@ -23,12 +23,7 @@ merge:
   auto_merge: false
   delete_branch_on_merge: false
 
-rulesets:
-  quality:
-    enforcement: active
-  review:
-    enforcement: active
-    copilot_code_review: true
+rulesets: {}
 
 # Labels stay unmanaged until the existing set in this repo has been folded
 # into org/labels.yaml. Flipping this on before that happens deletes the rest.

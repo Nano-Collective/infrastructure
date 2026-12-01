@@ -177,7 +177,10 @@ for (const { rel, doc } of repos) {
 
 // A public repository with no description is not malformed, so it is a warning
 // rather than a schema error.
+// An archived repository is read only, so a description cannot be added to it
+// and there is nothing to warn about.
 for (const { rel, doc } of repos) {
+  if (doc.archived) continue;
   if (doc.visibility === "public" && !doc.description) {
     warn(rel, "is public with no description");
   }
@@ -277,7 +280,9 @@ await whitepaperGate();
 report();
 
 async function whitepaperGate() {
-  const needsGate = repos.filter((r) => r.doc.whitepaper);
+  // The gate decides whether a repository may appear. An archived one already
+  // has, and cannot change, so it is not asked again.
+  const needsGate = repos.filter((r) => r.doc.whitepaper && !r.doc.archived);
   if (!needsGate.length || OFFLINE) return;
 
   let manifest;
@@ -313,7 +318,7 @@ function report() {
   for (const w of warnings) console.log(`warn  ${w.file}: ${w.msg}`);
   if (warnings.length) console.log("");
   if (!problems.length) {
-    const gated = repos.filter((r) => r.doc.whitepaper).length;
+    const gated = repos.filter((r) => r.doc.whitepaper && !r.doc.archived).length;
     console.log(
       GATE_ONLY
         ? `ok    ${gated} ${gated === 1 ? "repository names a whitepaper" : "repositories name a whitepaper"}, all approved`

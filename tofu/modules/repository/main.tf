@@ -49,9 +49,22 @@ resource "github_repository" "this" {
 
 # Dependabot alerts have their own resource; the attribute on github_repository
 # is deprecated and would print a warning on every plan.
+#
+# None for an archived repository. The provider refuses to read this resource
+# on one ("repository ... is archived, please remove the resource"), and that
+# refusal fails the whole plan, not just this line.
 resource "github_repository_vulnerability_alerts" "this" {
+  count = try(var.repo.archived, false) ? 0 : 1
+
   repository = github_repository.this.name
   enabled    = var.repo.vulnerability_alerts
+}
+
+# The resource gained a count above. Without this every repository would plan a
+# destroy and a create of its alerts setting.
+moved {
+  from = github_repository_vulnerability_alerts.this
+  to   = github_repository_vulnerability_alerts.this[0]
 }
 
 # ------------------------------------------------------------- labels --
