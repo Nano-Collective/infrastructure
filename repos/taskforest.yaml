@@ -4,7 +4,7 @@ name: taskforest
 description: "Tiny shared task board for the Nano Collective"
 homepage: null
 visibility: private
-archived: false
+archived: true
 vulnerability_alerts: false
 default_branch: main
 

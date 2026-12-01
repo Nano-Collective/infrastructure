@@ -50,8 +50,8 @@ import {
 }
 
 import {
-  for_each = { for k, v in local.repos : k => v if var.bootstrap }
-  to       = module.repository[each.key].github_repository_vulnerability_alerts.this
+  for_each = { for k, v in local.repos : k => v if var.bootstrap && !try(v.archived, false) }
+  to       = module.repository[each.key].github_repository_vulnerability_alerts.this[0]
   id       = each.key
 }
 
