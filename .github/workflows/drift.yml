@@ -115,10 +115,24 @@ jobs:
             const clean = drift === "false" && !readbackFailed;
 
             const { owner, repo } = context.repo;
-            const open = await github.paginate(github.rest.issues.listForRepo, {
-              owner, repo, state: "open", labels: "drift",
-            });
-            const existing = open.find((i) => i.title === TITLE);
+            // Ours are the open drift issues carrying the marker, newest
+            // activity first. The first is the one this run reports on; any
+            // others are duplicates and are closed in favour of it, so there
+            // is never more than one place to look.
+            const ours = (await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "open", labels: "drift", sort: "updated", direction: "desc",
+            })).filter((i) => !i.pull_request && (i.body ?? "").includes(MARKER));
+            const [existing, ...duplicates] = ours;
+            for (const dup of duplicates) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: dup.number,
+                body: `${MARKER}\nDuplicate of #${existing.number}, which is the one the nightly check keeps up to date. Closing.`,
+              });
+              await github.rest.issues.update({
+                owner, repo, issue_number: dup.number, state: "closed", state_reason: "duplicate",
+              });
+              core.info(`Closed duplicate #${dup.number} in favour of #${existing.number}.`);
+            }
 
             if (clean) {
               if (existing) {
